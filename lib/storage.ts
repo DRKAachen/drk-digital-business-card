@@ -33,7 +33,14 @@ const s3 = new S3Client({
 
 const BUCKET = process.env.S3_BUCKET || 'photos'
 
-/** Uploads a file to the photos bucket under the given key. */
+/**
+ * Uploads a file to the photos bucket under the given key.
+ *
+ * Photo keys carry a random suffix per upload (see buildPhotoKey), so a key
+ * never changes content once written. That makes it safe — and necessary — to
+ * cache aggressively: the URL changes whenever the photo does, and browsers
+ * would otherwise keep serving a stale picture from their heuristic cache.
+ */
 export async function uploadPhoto(
   key: string,
   body: Buffer,
@@ -45,6 +52,7 @@ export async function uploadPhoto(
       Key: key,
       Body: body,
       ContentType: contentType,
+      CacheControl: 'public, max-age=31536000, immutable',
     }),
   )
 }

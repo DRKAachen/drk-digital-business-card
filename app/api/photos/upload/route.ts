@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { uploadPhoto } from '@/lib/storage'
 import {
-  getPhotoExtension,
+  buildPhotoKey,
   getPhotoSourceKey,
   validatePhoto,
   validateSourcePhoto,
@@ -49,8 +49,10 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const ext = getPhotoExtension(file.type)
-    const key = `${session.user.id}/${slug}.${ext}`
+    // Eindeutiger Schlüssel pro Upload: Ein fester Name würde das Objekt zwar
+    // überschreiben, die öffentliche URL aber unverändert lassen — Browser
+    // lieferten dann weiter das alte Foto aus. Siehe buildPhotoKey.
+    const key = buildPhotoKey(session.user.id, slug, file.type)
     const buffer = Buffer.from(await file.arrayBuffer())
 
     await uploadPhoto(key, buffer, file.type)

@@ -56,6 +56,30 @@ export function getPhotoExtension(mimeType: string): string {
   return PHOTO_EXTENSIONS[mimeType] || 'jpg'
 }
 
+/**
+ * Builds the storage key for a newly uploaded photo.
+ *
+ * The random suffix is load-bearing, not decoration. The key used to be
+ * `{user_id}/{slug}.{ext}`, which is identical for every upload by the same
+ * person — so replacing a photo overwrote the object but left the public URL
+ * untouched. Browsers cache images without an explicit Cache-Control
+ * heuristically (roughly a tenth of the age of the file), so the longer a
+ * photo had been in place, the longer a replacement stayed invisible. Users
+ * saw their upload succeed and the old picture stay put.
+ *
+ * A fresh key per upload gives a fresh URL, so a changed photo is visible
+ * immediately everywhere — card page, social preview, Wallet pass — and the
+ * objects can then be cached for a year (see uploadPhoto). The previous
+ * object is removed by the card PATCH route when photo_path changes.
+ */
+export function buildPhotoKey(userId: string, slug: string, mimeType: string): string {
+  const suffix =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '').slice(0, 8)
+      : Math.random().toString(36).slice(2, 10).padEnd(8, '0')
+  return `${userId}/${slug}-${suffix}.${getPhotoExtension(mimeType)}`
+}
+
 /** Removes the file extension from a storage key. */
 export function getPhotoBaseKey(photoPath: string): string {
   return photoPath.replace(/\.[^./]+$/, '')
